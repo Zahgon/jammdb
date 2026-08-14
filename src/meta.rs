@@ -19,30 +19,11 @@ pub(crate) struct Meta {
 }
 
 impl Meta {
-    pub(crate) fn valid(&self) -> bool {
-        self.hash == self.hash_self()
-    }
+    pub(crate) fn valid(&self) -> bool { panic!("STUB: not implemented") }
 
-    pub(crate) fn hash_self(&self) -> u64 {
-        let mut hasher = FnvHasher::default();
-
-        hasher.write(&self.meta_page.to_be_bytes());
-        hasher.write(&self.magic.to_be_bytes());
-        hasher.write(&self.version.to_be_bytes());
-        hasher.write(&self.pagesize.to_be_bytes());
-        hasher.write(&self.root.root_page.to_be_bytes());
-        hasher.write(&self.root.next_int.to_be_bytes());
-        hasher.write(&self.num_pages.to_be_bytes());
-        hasher.write(&self.freelist_page.to_be_bytes());
-        hasher.write(&self.tx_id.to_be_bytes());
-
-        hasher.finish()
-    }
+    pub(crate) fn hash_self(&self) -> u64 { panic!("STUB: not implemented") }
 }
 
-// OldMeta is the metadata format for versions <= 0.10
-// For now we check all databases for either metadata version,
-// but always write the new format.
 use std::io::Write;
 
 use bytes::BufMut;
@@ -63,54 +44,15 @@ pub(crate) struct OldMeta {
 }
 
 impl OldMeta {
-    pub(crate) fn valid(&self) -> bool {
-        self.hash == self.hash_self()
-    }
+    pub(crate) fn valid(&self) -> bool { panic!("STUB: not implemented") }
 
-    pub(crate) fn hash_self(&self) -> [u8; 32] {
-        let mut hash_result: [u8; 32] = [0; 32];
-        let mut hasher = Sha3_256::new();
-        hasher.update(self.bytes());
-        let hash = hasher.finalize();
-        assert_eq!(hash.len(), 32);
-        hash_result.copy_from_slice(&hash[..]);
-        hash_result
-    }
+    pub(crate) fn hash_self(&self) -> [u8; 32] { panic!("STUB: not implemented") }
 
-    fn bytes(&self) -> bytes::Bytes {
-        let buf = bytes::BytesMut::new();
-        let mut w = buf.writer();
-        let _ = w.write(&self.meta_page.to_be_bytes());
-        let _ = w.write(&self.magic.to_be_bytes());
-        let _ = w.write(&self.version.to_be_bytes());
-        let _ = w.write(&self.pagesize.to_be_bytes());
-        let _ = w.write(&self.root.root_page.to_be_bytes());
-        let _ = w.write(&self.root.next_int.to_be_bytes());
-        let _ = w.write(&self.num_pages.to_be_bytes());
-        let _ = w.write(&self.freelist_page.to_be_bytes());
-        let _ = w.write(&self.tx_id.to_be_bytes());
-
-        w.into_inner().freeze()
-    }
+    fn bytes(&self) -> bytes::Bytes { panic!("STUB: not implemented") }
 }
 
 impl From<&OldMeta> for Meta {
-    fn from(val: &OldMeta) -> Self {
-        let mut m = Meta {
-            meta_page: val.meta_page,
-            magic: val.magic,
-            version: val.version,
-            pagesize: val.pagesize,
-            root: val.root,
-            num_pages: val.num_pages,
-            freelist_page: val.freelist_page,
-            tx_id: val.tx_id,
-            hash: 0,
-        };
-
-        m.hash = m.hash_self();
-        m
-    }
+    fn from(val: &OldMeta) -> Self { panic!("STUB: not implemented") }
 }
 
 #[cfg(test)]

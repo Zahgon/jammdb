@@ -21,55 +21,11 @@ pub(crate) struct TxFreelist {
 }
 
 impl<'a> TxFreelist {
-    pub(crate) fn new(meta: Meta, inner: Freelist) -> TxFreelist {
-        TxFreelist {
-            meta,
-            inner,
-            pages: BTreeMap::new(),
-            arena: Bump::new(),
-        }
-    }
+    pub(crate) fn new(meta: Meta, inner: Freelist) -> TxFreelist { panic!("STUB: not implemented") }
 
-    pub(crate) fn free(&mut self, page_id: PageID, num_pages: u64) {
-        debug_assert!(num_pages > 0, "cannot free zero pages");
-        for id in page_id..(page_id + num_pages) {
-            self.inner.free(self.meta.tx_id, id);
-        }
-    }
+    pub(crate) fn free(&mut self, page_id: PageID, num_pages: u64) { panic!("STUB: not implemented") }
 
-    pub(crate) fn allocate<'b>(&'b mut self, bytes: u64) -> Result<&'a mut Page> {
-        assert!(
-            bytes >= (size_of::<Page>() as u64),
-            "cannot allocate {} bytes, minimum is {}, {}",
-            bytes,
-            size_of::<Page>(),
-            bytes < (size_of::<Page>() as u64)
-        );
-        let num_pages = if (bytes % self.meta.pagesize) == 0 {
-            bytes / self.meta.pagesize
-        } else {
-            (bytes / self.meta.pagesize) + 1
-        };
-        let page_id = match self.inner.allocate(num_pages as usize) {
-            Some(page_id) => page_id,
-            None => {
-                let page_id = self.meta.num_pages;
-                self.meta.num_pages += num_pages;
-                page_id
-            }
-        };
-
-        let ptr = self
-            .arena
-            .alloc_layout(Layout::from_size_align(bytes as usize, 8)?);
-
-        let page = unsafe { &mut *(ptr.as_ptr() as *mut Page) };
-        page.id = page_id;
-        page.overflow = num_pages - 1;
-        self.pages.insert(page_id, (ptr, bytes as usize));
-
-        Ok(page)
-    }
+    pub(crate) fn allocate<'b>(&'b mut self, bytes: u64) -> Result<&'a mut Page> { panic!("STUB: not implemented") }
 }
 
 #[derive(Clone)]
@@ -82,97 +38,19 @@ const HEADER_SIZE: u64 = size_of::<Page>() as u64;
 const PAGE_ID_SIZE: u64 = size_of::<PageID>() as u64;
 
 impl Freelist {
-    pub(crate) fn new() -> Freelist {
-        Freelist {
-            free_pages: BTreeSet::new(),
-            pending_pages: BTreeMap::new(),
-        }
-    }
+    pub(crate) fn new() -> Freelist { panic!("STUB: not implemented") }
 
-    pub(crate) fn init(&mut self, free_pages: &[PageID]) {
-        free_pages.iter().for_each(|id| {
-            self.free_pages.insert(*id);
-        });
-    }
+    pub(crate) fn init(&mut self, free_pages: &[PageID]) { panic!("STUB: not implemented") }
 
-    // adds the page to the transaction's set of free pages
-    pub(crate) fn free(&mut self, tx_id: u64, page_id: PageID) {
-        debug_assert!(
-            page_id > 1,
-            "cannot free page {}, reserved for meta",
-            page_id
-        );
-        let pages = self.pending_pages.entry(tx_id).or_insert_with(Vec::new);
-        pages.push(page_id);
-    }
+    pub(crate) fn free(&mut self, tx_id: u64, page_id: PageID) { panic!("STUB: not implemented") }
 
-    // frees all pages from old transactions that have lower ids than the given tx_id
-    pub(crate) fn release(&mut self, tx_id: u64) {
-        let pending_ids: Vec<u64> = self.pending_pages.keys().cloned().collect();
-        for other_tx_id in pending_ids {
-            if other_tx_id < tx_id {
-                let pages = self.pending_pages.remove(&other_tx_id).unwrap();
-                pages.into_iter().for_each(|p| {
-                    self.free_pages.insert(p);
-                });
-            } else {
-                break;
-            }
-        }
-    }
+    pub(crate) fn release(&mut self, tx_id: u64) { panic!("STUB: not implemented") }
 
-    pub(crate) fn allocate(&mut self, num_pages: usize) -> Option<PageID> {
-        if self.free_pages.is_empty() {
-            return None;
-        }
-        let mut start: PageID = 0;
-        let mut prev: PageID = 0;
-        let mut found: PageID = 0;
+    pub(crate) fn allocate(&mut self, num_pages: usize) -> Option<PageID> { panic!("STUB: not implemented") }
 
-        for id in self.free_pages.iter().cloned() {
-            debug_assert!(
-                id > 1,
-                "pageID {} cannot be in freelist, reserved for meta",
-                id
-            );
+    pub(crate) fn pages(&self) -> Vec<PageID> { panic!("STUB: not implemented") }
 
-            if prev == 0 || id - prev != 1 {
-                start = id;
-            }
-
-            let block_size = id - start + 1;
-            if block_size == (num_pages as u64) {
-                found = start;
-                break;
-            }
-
-            prev = id;
-        }
-
-        if found > 0 {
-            for id in found..found + (num_pages as u64) {
-                self.free_pages.remove(&id);
-            }
-            return Some(found);
-        }
-
-        None
-    }
-
-    pub(crate) fn pages(&self) -> Vec<PageID> {
-        let mut page_ids: Vec<PageID> = self.free_pages.iter().cloned().collect();
-        for (_, pages) in self.pending_pages.iter() {
-            let mut pages = pages.to_vec();
-            page_ids.append(&mut pages);
-        }
-        page_ids.sort_unstable();
-        page_ids
-    }
-
-    pub(crate) fn size(&self) -> u64 {
-        let count = self.pages().len() as u64;
-        HEADER_SIZE + (PAGE_ID_SIZE * count)
-    }
+    pub(crate) fn size(&self) -> u64 { panic!("STUB: not implemented") }
 }
 
 #[cfg(test)]
@@ -288,24 +166,22 @@ mod tests {
         let tx = db.tx(false)?;
         let tx = tx.inner.borrow_mut();
         let mut freelist = tx.freelist.borrow_mut();
-        // make sure we have an empty freelist and only four pages
+        
         assert_eq!(freelist.inner.pages().len(), 0);
         assert_eq!(tx.meta.num_pages, 4);
-        // allocate one page worth of bytes
+        
         let page = freelist.allocate(1024)?;
         assert!(page.id == 4);
         assert!(page.overflow == 0);
-        // allocate a half page worth of bytes
+        
         let page = freelist.allocate(512)?;
         assert!(page.id == 5);
         assert!(page.overflow == 0);
 
-        // allocate ten pages worth of bytes
         let page = freelist.allocate(10240)?;
         assert!(page.id == 6);
         assert!(page.overflow == 9);
 
-        // allocate a non pagesize number of bytes
         let page = freelist.allocate(1234)?;
         assert!(page.id == 16);
         assert!(page.overflow == 1);
@@ -324,28 +200,24 @@ mod tests {
         let tx = tx.inner.borrow_mut();
         let mut freelist = tx.freelist.borrow_mut();
 
-        // setup the freelist and num_pages to simulate a used database
         for page in [10_u64, 11, 13, 14, 15].iter() {
             freelist.free(*page, 1);
         }
         freelist.inner.release(1);
         freelist.meta.num_pages = 99;
 
-        // allocate one page worth of bytes (should come from freelist)
         let page = freelist.allocate(1024)?;
         assert!(page.id == 10);
         assert!(page.overflow == 0);
-        // allocate a half page worth of bytes (should come from freelist)
+        
         let page = freelist.allocate(512)?;
         assert!(page.id == 11);
         assert!(page.overflow == 0);
 
-        // allocate three-ish pages worth of bytes (should come from freelist)
         let page = freelist.allocate(3000)?;
         assert!(page.id == 13);
         assert!(page.overflow == 2);
 
-        // allocate a small number of bytes
         let page = freelist.allocate(100)?;
         assert!(page.id == 99);
         assert!(page.overflow == 0);
